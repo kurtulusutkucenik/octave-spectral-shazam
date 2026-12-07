@@ -170,7 +170,7 @@ function res = enf_forensics(x, fs, cfg)
   res.harmonic_traces = harm_cell;
 
   % ---- Splice / tamper detection ---------------------------------------
-  [tampered, splice_sec, jump_stats] = detect_splice(res, cfg);
+  [tampered, splice_sec, jump_stats] = detect_splice(res, cfg, x, fs);
   res.tampered        = tampered;
   res.splice_sec      = splice_sec;
   res.splice_score    = jump_stats.score;
@@ -427,10 +427,11 @@ function trace = extract_trace(x, fs, cfg, f0)
   trace.hop_sec         = hop / fsd;
 end
 
-function [tampered, splice_sec, stats] = detect_splice(res, cfg)
+function [tampered, splice_sec, stats] = detect_splice(res, cfg, x, fs)
   fh = res.enf_hz_trace(:);
   ph = res.phase_rad_trace(:);
   tt = res.time_sec(:);
+  t_center = tt;                  % window-centre timestamps of the ENF trace
   n  = numel(fh);
 
   stats = struct('score', 0, 'jump_hz', 0, 'jump_rad', 0, 'frame', NaN);
@@ -458,16 +459,89 @@ function [tampered, splice_sec, stats] = detect_splice(res, cfg)
 
   if isfinite(best) && best >= cfg.enf.splice_score_min
     tampered = true;
-    % The jump is observed between frame ibest and ibest+1.  Report the
-    % later frame centre, i.e. the first frame after the discontinuity.
+    % The jump is observed between frame ibest and ibest+1.  The later
+    % frame centre is only a coarse estimate: the analysis window is 450 ms
+    % wide, so the actual edit can lie up to about half a window away.
     frame_idx  = min(ibest + 1, n);
-    splice_sec = tt(frame_idx);
+    coarse_sec = t_center(frame_idx);
+    splice_sec = refine_splice_time(x, fs, cfg, coarse_sec);
     stats.score     = best;
     % Report the strongest frequency and phase jumps anywhere in the
     % contour, not only at the score-maximising phase boundary.
     stats.jump_hz   = max(abs(df));
     stats.jump_rad  = max(abs(dp));
     stats.frame     = frame_idx;
+  end
+end
+
+
+function t_est = refine_splice_time(x, fs, cfg, t_center)
+%REFINE_SPLICE_TIME Locate the edit with adjacent-window phase comparison.
+%
+% The long zoom-FFT trace is deliberately smooth and has a wide temporal
+% support.  Once a splice has been detected, a short (150 ms) pair of
+% adjacent Hann windows is placed on either side of candidate boundary
+% times.  Both windows are demodulated with the same absolute 50 Hz
+% reference, so their complex phases coincide for a continuous ENF tone and
+% differ by the splice phase step at the true edit.  Searching around the
+% coarse window-centre estimate recovers the boundary to a few hundredths of
+% a second without changing the robust detector itself.
+
+  t_est = t_center;
+  x = x(:);
+  n = numel(x);
+  if ~isfinite(t_center) || n < 64
+    return;
+  end
+
+  f0 = cfg.enf.nominal_hz;
+  if f0 <= 0 || f0 >= fs/2
+    return;
+  end
+
+  % Positive-frequency analytic signal removes the negative-frequency image
+  % that otherwise makes short complex-demodulation phases ambiguous.
+  X = fft(x);
+  f = (0:n-1)' * fs / n;
+  X(f > fs/2) = 0;
+  xa = 2 * ifft(X);
+
+  wlen = max(8, round(0.15 * fs));
+  wlen = min(wlen, floor(n / 3));
+  if wlen < 8
+    return;
+  end
+  w = hanning(wlen);
+
+  % The coarse estimate can be off by roughly one long analysis window.
+  radius = max(0.75, 2.5 * cfg.enf.trace_win_sec);
+  step   = max(1, round(0.01 * fs));
+  lo = max(wlen + 1, round((t_center - radius) * fs));
+  hi = min(n - wlen, round((t_center + radius) * fs));
+  if hi <= lo
+    return;
+  end
+
+  candidates = lo:step:hi;
+  scores = zeros(numel(candidates), 1);
+  for k = 1:numel(candidates)
+    s = candidates(k);
+    aL = (s - wlen + 1):s;
+    aR = (s + 1):(s + wlen);
+    zL = sum(xa(aL) .* w .* ...
+             exp(-1j*2*pi*f0*((aL(:) - s) / fs)));
+    zR = sum(xa(aR) .* w .* ...
+             exp(-1j*2*pi*f0*((aR(:) - s) / fs)));
+    if abs(zL) > 0 && abs(zR) > 0
+      scores(k) = abs(angle(zR * conj(zL)));
+    end
+  end
+
+  [best, ibest] = max(scores);
+  % A continuous 50 Hz tone gives a near-zero phase difference.  Keep the
+  % coarse centre when noise has not produced a convincing local step.
+  if isfinite(best) && best >= 0.20
+    t_est = (candidates(ibest) - 1) / fs;
   end
 end
 
