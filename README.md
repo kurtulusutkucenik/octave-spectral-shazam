@@ -1,6 +1,6 @@
 # octave-spectral-shazam
 
-[![Octave CI](https://github.com/kurtulusutkucenik/octave-spectral-shazam/actions/workflows/ci.yml/badge.svg)](https://github.com/kurtulusutkucenik/octave-spectral-shazam/actions/workflows/ci.yml)
+[![Octave CI](https://github.com/kurtulusutkucenik/octave-spectral-shazam/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurtulusutkucenik/octave-spectral-shazam/actions/workflows/ci.yml)
 
 **Acoustic side-channel fingerprinting, device identification, and 50 Hz ENF digital forensics — implemented from scratch in pure GNU Octave.**
 
