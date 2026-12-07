@@ -3,7 +3,8 @@ function cfg = default_cfg()
 %
 %   cfg = default_cfg() returns a struct with every tunable parameter used by
 %   the Phase 1 pipeline (synthetic generator, STFT peak picker, constellation
-%   hasher) plus the nominal ENF settings reserved for Phase 3.
+%   hasher), the Phase 2 fingerprint database, and the Phase 3 ENF forensic
+%   tracker.
 %
 %   The struct is intentionally plain (no objects/classes) so it can be saved
 %   and loaded with dedicated JSON code in later phases.
@@ -104,11 +105,39 @@ function cfg = default_cfg()
   cfg.synth.hum.amp         = 0.018;     % relative to unit-RMS device signal
 
   % ---------------------------------------------------------------------
-  % ENF forensics defaults (consumed from Phase 3 onward)
+  % ENF forensics (Phase 3)
   % ---------------------------------------------------------------------
+  % Turkey/Europe nominal grid frequency and the usable harmonic family.
   cfg.enf.nominal_hz     = 50;
   cfg.enf.harmonics_hz   = [50 100 150];
+
+  % Narrow band around each harmonic.  50 +/- 1 Hz is the primary ENF band.
   cfg.enf.band_hz        = 1.0;
+
+  % Anti-alias-safe decimation after the narrow band-pass.  With fs = 44100
+  % this yields a 4410 Hz forensic analysis stream while retaining the ENF.
   cfg.enf.decimate       = 10;
-  cfg.enf.splice_jump_hz = 0.05;
+
+  % Zoom-FFT trace geometry and zero padding.  A 450 ms window gives a
+  % stable phase estimate; 100 ms hops localise discontinuities to a few
+  % tenths of a second while four-fold padding enables parabolic refinement.
+  cfg.enf.trace_win_sec  = 0.45;
+  cfg.enf.trace_hop_sec  = 0.10;
+  cfg.enf.fft_pad_factor = 4;
+
+  % Grid-presence decision.  Amplitudes are normalised by the recording RMS;
+  % 1e-3 (-60 dB) separates the deliberately small synthetic ENF hum from
+  % numerical/spectral leakage without requiring absolute signal levels.
+  cfg.enf.min_grid_amplitude_rel = 1e-3;
+  cfg.enf.grid_mismatch_ratio    = 2.0;
+  cfg.enf.grid_candidates_hz     = [50 60];
+  cfg.enf.silence_rms            = 1e-12;
+
+  % Splice/tamper thresholds.  An abrupt cut produces a visible step in the
+  % phase contour and a corresponding frequency jump; robust median/MAD
+  % thresholds adapt to noisy recordings while retaining these hard limits.
+  cfg.enf.splice_jump_hz    = 0.05;
+  cfg.enf.splice_phase_rad  = 0.35;
+  cfg.enf.splice_mad_sigma  = 3.0;
+  cfg.enf.splice_score_min  = 1.0;
 end

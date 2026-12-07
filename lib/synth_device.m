@@ -11,6 +11,7 @@ function [x, info] = synth_device(profile, duration_sec, cfg, opts)
 %                    snr_db     target AWGN SNR in dB (Inf -> clean)
 %                    seed       RNG seed (integer)
 %                    hum        true/false include 50/100/150 Hz ENF hum
+%                    hum_hz     nominal grid frequency override (e.g. 60)
 %                    transients true/false include keystroke/mechanical clicks
 %
 %   x    : n_samples x 1 double column vector, unit-RMS device signal plus
@@ -33,7 +34,11 @@ function [x, info] = synth_device(profile, duration_sec, cfg, opts)
   snr_db   = opt_get(opts, 'snr_db',     cfg.synth.snr_db);
   seed     = opt_get(opts, 'seed',       cfg.synth.seed);
   use_hum  = opt_get(opts, 'hum',        true);
+  hum_hz   = opt_get(opts, 'hum_hz',     cfg.synth.hum.nominal_hz);
   use_clk  = opt_get(opts, 'transients', true);
+  if ~isnumeric(hum_hz) || ~isscalar(hum_hz) || ~isfinite(hum_hz) || hum_hz <= 0
+    error('synth_device:badHumHz', 'hum_hz must be a positive finite scalar.');
+  end
 
   % One RNG stream drives transient scheduling, click gains and AWGN.
   rng(seed);
@@ -48,7 +53,7 @@ function [x, info] = synth_device(profile, duration_sec, cfg, opts)
   % ---- Electrical network hum (50/100/150 Hz) -------------------------
   if use_hum && cfg.synth.hum.enabled
     for k = 1:numel(cfg.synth.hum.harmonics)
-      fk = cfg.synth.hum.nominal_hz * cfg.synth.hum.harmonics(k);
+      fk = hum_hz * cfg.synth.hum.harmonics(k);
       x  = x + (cfg.synth.hum.amp * P.hum_scale / k) * ...
                sin(2*pi*fk*t + 0.35*k);
     end
@@ -85,7 +90,8 @@ function [x, info] = synth_device(profile, duration_sec, cfg, opts)
   info.snr_db        = snr_db;
   info.seed          = seed;
   info.hum_enabled   = use_hum && cfg.synth.hum.enabled;
-  info.hum_hz        = cfg.synth.hum.nominal_hz * cfg.synth.hum.harmonics;
+  info.hum_nominal_hz = hum_hz;
+  info.hum_hz        = hum_hz * cfg.synth.hum.harmonics;
   info.transients_on = use_clk && P.click_rate > 0;
   info.event_sec     = event_sec;
 end
