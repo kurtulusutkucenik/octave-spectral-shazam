@@ -348,7 +348,8 @@ octave-spectral-shazam/
 │   ├── extract_peaks.m         # STFT + 2D constellation picker
 │   ├── build_hashes.m          # anchor/target hash generator
 │   ├── fingerprint_db.m        # JSON database + offset matcher
-│   └── enf_forensics.m         # 50 Hz tracker + splice detector
+│   ├── enf_forensics.m         # 50 Hz tracker + splice detector
+│   └── configure_headless_graphics.m # headless gnuplot/font setup
 ├── tools/
 │   └── cli_shazam.m            # enroll/query/verify/demo, telemetry, PNG
 ├── tests/
@@ -372,7 +373,8 @@ documentation images are created automatically by the relevant targets.
 - GNU Octave **8.4+** (tested with Octave 9.4.0);
 - `octave-signal` (used by the end-to-end audio/WAV path);
 - GNU `make`;
-- a headless-capable plotting backend such as `gnuplot-nox` for PNG export.
+- a headless-capable plotting backend such as `gnuplot-nox` for PNG export;
+- `fonts-freefont-otf` and `fonts-dejavu-core` for headless PNG text rendering.
 
 The core matching and ENF algorithms use Octave built-ins. The CI image
 installs the signal package explicitly so the same commands run in a clean
@@ -382,7 +384,8 @@ Ubuntu environment.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y octave octave-signal gnuplot-nox make
+sudo apt-get install -y octave octave-signal gnuplot-nox make \
+  fonts-freefont-otf fonts-dejavu-core
 ```
 
 ### Verify the installation
@@ -747,7 +750,7 @@ pipeline.
 GitHub Actions runs on every push and pull request:
 
 ```yaml
-- install: octave, octave-signal, gnuplot-nox, make
+- install: octave, octave-signal, gnuplot-nox, make, fonts-freefont-otf, fonts-dejavu-core
 - make clean && make verify
 - make analysis
 - upload out/docs PNG, JSONL and CSV artefacts

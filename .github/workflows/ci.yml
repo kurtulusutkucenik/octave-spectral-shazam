@@ -14,11 +14,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install GNU Octave and signal processing package
+      - name: Install GNU Octave, gnuplot and fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            octave octave-signal gnuplot-nox make
+            octave octave-signal gnuplot-nox make \
+            fonts-freefont-otf fonts-dejavu-core
+          fc-cache -f >/dev/null 2>&1 || true
           octave --version
           octave --no-gui --quiet --eval "pkg load signal; disp(version())"
 

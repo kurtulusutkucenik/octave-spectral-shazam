@@ -354,6 +354,7 @@ function report = render_report(opts, cfg, x, peaks, match, enf, title_txt)
   [S_db, t_sec, f_hz] = stft_plot_matrix(x, cfg);
   [hist_counts, hist_sec] = histogram_axis(match);
 
+  configure_headless_graphics();
   fig = figure('visible', 'off');
   set(fig, 'Position', [80 80 1800 1400], 'Name', title_txt);
 

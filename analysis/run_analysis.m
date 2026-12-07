@@ -408,6 +408,7 @@ function report = render_plot(rows, opts)
   conf_a = 100 * metric_vector(rows, 'A', 'mean_confidence_known', snr);
   conf_b = 100 * metric_vector(rows, 'B', 'mean_confidence_known', snr);
 
+  configure_headless_graphics();
   fig = figure('Visible', 'off', 'Position', [100 100 1600 1000]);
   set(fig, 'Name', 'Spectral Shazam Monte Carlo Benchmark');
   set(fig, 'PaperPositionMode', 'auto');
