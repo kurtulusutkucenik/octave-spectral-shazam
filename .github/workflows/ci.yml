@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            octave octave-signal gnuplot-nox make \
+            octave octave-signal gnuplot-nox make ghostscript \
             fonts-freefont-otf fonts-dejavu-core
           fc-cache -f >/dev/null 2>&1 || true
           octave --version

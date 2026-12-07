@@ -374,6 +374,7 @@ documentation images are created automatically by the relevant targets.
 - `octave-signal` (used by the end-to-end audio/WAV path);
 - GNU `make`;
 - a headless-capable plotting backend such as `gnuplot-nox` for PNG export;
+- `ghostscript` for Octave's gnuplot-to-PNG conversion;
 - `fonts-freefont-otf` and `fonts-dejavu-core` for headless PNG text rendering.
 
 The core matching and ENF algorithms use Octave built-ins. The CI image
@@ -384,7 +385,7 @@ Ubuntu environment.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y octave octave-signal gnuplot-nox make \
+sudo apt-get install -y octave octave-signal gnuplot-nox make ghostscript \
   fonts-freefont-otf fonts-dejavu-core
 ```
 
@@ -750,7 +751,7 @@ pipeline.
 GitHub Actions runs on every push and pull request:
 
 ```yaml
-- install: octave, octave-signal, gnuplot-nox, make, fonts-freefont-otf, fonts-dejavu-core
+- install: octave, octave-signal, gnuplot-nox, make, ghostscript, fonts-freefont-otf, fonts-dejavu-core
 - make clean && make verify
 - make analysis
 - upload out/docs PNG, JSONL and CSV artefacts
