@@ -72,6 +72,25 @@ function cfg = default_cfg()
   cfg.hashes.require_distinct_freq = true;
 
   % ---------------------------------------------------------------------
+  % Fingerprint database / time-offset matcher (Phase 2)
+  % ---------------------------------------------------------------------
+  cfg.db.schema = 'spectral-shazam.fingerprint_db/1.0';
+  cfg.db.default_path = fullfile('out', 'fingerprint_db.json');
+
+  % Offset votes are quantised to this grid. The STFT hop is about 11.6 ms,
+  % so 50 ms tolerates sub-frame crop alignment while keeping the peak sharp.
+  cfg.db.offset_bin_sec = 0.05;
+
+  % Number of neighbouring offset bins summed when scoring a peak. This
+  % absorbs frame quantisation without merging unrelated time shifts.
+  cfg.db.offset_radius_bins = 1;
+
+  % A query is identified only when it has enough aligned hash votes and the
+  % winning record covers at least this fraction of all query hashes.
+  cfg.db.confidence_threshold = 0.03;
+  cfg.db.min_aligned_hashes = 8;
+
+  % ---------------------------------------------------------------------
   % Synthetic device generator
   % ---------------------------------------------------------------------
   cfg.synth.duration_sec = 6.0;   % default clip length

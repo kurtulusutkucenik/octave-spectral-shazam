@@ -1,7 +1,7 @@
-# octave-spectral-shazam — Phase 1 build/test targets
+# octave-spectral-shazam — Phase 1 + Phase 2 build/test targets
 #
 # Usage:
-#   make test    Run the deterministic Phase 1 regression suite
+#   make test    Run deterministic Phase 1 + Phase 2 regression tests
 #   make clean   Remove generated artefacts and Octave autosave files
 
 OCTAVE       ?= octave
@@ -12,8 +12,8 @@ OCTAVE_FLAGS ?= --no-gui --quiet
 all: test
 
 help:
-	@echo "octave-spectral-shazam (Phase 1)"
-	@echo "  make test   Run config/synth/peaks/hash regression tests"
+	@echo "octave-spectral-shazam (Phase 1 + Phase 2)"
+	@echo "  make test   Run config/synth/peaks/hash/database regression tests"
 	@echo "  make clean  Remove generated artefacts"
 
 test:
